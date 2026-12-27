@@ -5,8 +5,12 @@ import logging
 from .Items import item_data_table, action_item_data_table, cannon_item_data_table, item_table, SM64Item, \
     omm_move_item_data_table, omm_capture_item_data_table, OMM_CAPTURE_BITS, sm64ex_base_id
 from Options import OptionError
-from .Sparkly import (SPARKLY_MODES, LOCATIONS_PER_MODE, enabled_sparkly_modes, sparkly_modes_bitmask,
-                      create_sparkly_locations, set_sparkly_rules)
+from .Sparkly import (SPARKLY_MODES, LOCATIONS_PER_MODE, GRAND_STAR, enabled_sparkly_modes, sparkly_modes_bitmask,
+                      sparkly_location_name, create_sparkly_locations, set_sparkly_rules)
+from .Blocks import block_location_table, create_block_locations
+from .Captures import capture_location_table, create_capture_locations, set_capture_rules
+from .Coins import select_coins, create_coin_locations, set_coin_rules
+from .Traps import TRAPS, pick_traps, enabled_mask
 from .Locations import location_table, SM64Location
 from .Options import sm64_options_groups, SM64Options
 from .Rules import set_rules
@@ -45,6 +49,7 @@ class SM64World(World):
         "Moves": set(action_item_data_table),
         "OMM Moves": set(omm_move_item_data_table),
         "Captures": set(omm_capture_item_data_table),
+        "Traps": {name for name, _option in TRAPS},
     }
 
     required_client_version = (0, 3, 5)
@@ -71,7 +76,18 @@ class SM64World(World):
     ], key=len))
 
 
+    # OMM's Bowser is beaten by capturing a flaming Bob-omb, which starts with a Cappy throw: every Bowser fight needs
+    # these two items, when the seed randomizes them. They are progression, whatever their usual classification.
+    bowser_items: typing.List[str]
+
     def generate_early(self):
+        self.bowser_items = []
+        if self.options.enable_omm_move_rando and "Cappy Throw" in self.options.omm_move_rando_actions.value:
+            self.bowser_items.append("Cappy Throw")
+        if self.options.enable_capture_rando and "Bob-omb" in self.options.capture_rando_captures.value:
+            self.bowser_items.append("Capture Bob-omb")
+        if self.options.blocksanity:
+            self.options.exclamation_boxes.value = 1  # the 1-Up blocks are blocks too
         max_stars = 120
         if (not self.options.enable_coin_stars):
             max_stars -= 15
@@ -83,8 +99,8 @@ class SM64World(World):
                 self.move_rando_bitvec |= (1 << (action_item_data_table[action].code - double_jump_bitvec_offset))
         if self.options.exclamation_boxes:
             max_stars += 29
-        # OMM moves and captures. They never take part in logic. Each one takes an item slot: those of the
-        # 1Up Mushrooms first (OMM has no lives), then of Power Stars if there aren't enough of them.
+        # OMM moves and captures. Only the Bowser fights and the Sparkly Stars ask for them in logic. Each one takes an
+        # item slot: those of the 1Up Mushrooms first (OMM has no lives), then of Power Stars if there aren't enough.
         goal = self.options.completion_type.value
         if goal == 2 and self.options.sparkly_stars.value < 1:
             raise OptionError(f"Super Mario 64 OMM ({self.player_name}): the Pink-Gold Bowser goal needs Sparkly Stars enabled.")
@@ -101,10 +117,30 @@ class SM64World(World):
                 omm_item_count += 1
         if self.options.enable_capture_rando:
             for capture in self.options.capture_rando_captures.value:
-                if capture == "Toad" and self.options.disable_toad_capture:
-                    continue  # disabled in the game, an item would do nothing
                 self.omm_capture_vec |= 1 << OMM_CAPTURE_BITS[capture]
                 omm_item_count += 1
+        # Temporary fix: the logic doesn't know what each Sparkly Star challenge needs, so with Sparkly Stars every
+        # randomized OMM move and capture is progression and required by all of them (see Sparkly.py)
+        randomized = [
+            name for name, data in omm_move_item_data_table.items()
+            if self.omm_move_vec & (1 << (data.code - (sm64ex_base_id + 400)))
+        ] + [
+            name for name, data in omm_capture_item_data_table.items()
+            if self.omm_capture_vec & (1 << (data.code - (sm64ex_base_id + 500)))
+        ]
+        self.sparkly_items = randomized if self.options.sparkly_stars.value else []
+        # Capture-sanity checks ask for their own capture item and for Cappy Throw
+        self.sanity_items = []
+        if self.options.capture_sanity:
+            self.sanity_items = [name for name in randomized if name == "Cappy Throw" or name.startswith("Capture ")]
+            max_stars += len(capture_location_table)  # each new location holds one more item
+        if self.options.blocksanity:
+            max_stars += len(block_location_table)
+        # Coinsanity: pick the coins now, each is one more item
+        if self.options.coinsanity.value:
+            self.options.permanent_coins.value = 1
+        self.coin_outputs = select_coins(self)
+        max_stars += len(self.coin_outputs)
         self.number_of_stars = min(self.options.amount_of_stars, max_stars - omm_item_count)
         if self.number_of_stars < 1:
             raise OptionError(f"Super Mario 64 OMM ({self.player_name}): too many OMM moves and captures are randomized "
@@ -130,11 +166,17 @@ class SM64World(World):
     def create_regions(self):
         create_regions(self.multiworld, self.options, self.player)
         create_sparkly_locations(self.multiworld, self.options, self.player)
+        create_capture_locations(self.multiworld, self.options, self.player)
+        create_block_locations(self.multiworld, self.options, self.player)
+        create_coin_locations(self.multiworld, self.coin_outputs, self.player)
 
     def set_rules(self):
         self.area_connections = {}
         set_rules(self.multiworld, self.options, self.player, self.area_connections, self.star_costs, self.move_rando_bitvec)
-        set_sparkly_rules(self.multiworld, self.options, self.player)
+        set_sparkly_rules(self.multiworld, self.options, self.player, self.sparkly_items)
+        set_capture_rules(self.multiworld, self.options, self.player, self.sanity_items, self.star_costs)
+        set_coin_rules(self.multiworld, self.options, self.player, self.coin_outputs)
+        self.set_bowser_rules()
         if self.topology_present:
             # Write area_connections to spoiler log
             for entrance, destination in self.area_connections.items():
@@ -143,15 +185,38 @@ class SM64World(World):
                     sm64_level_to_entrances[destination],
                     'entrance', self.player)
 
+    def set_bowser_rules(self):
+        """The five fights: the keys of Bowser 1 and 2, the Grand Stars of Bowser 4 and 5, and every goal (Bowser 3
+        has no location of its own). This runs after the Sparkly rules, which replace the goal."""
+        if not self.bowser_items:
+            return
+        from ..generic.Rules import add_rule
+
+        def can_fight(state):
+            return state.has_all(self.bowser_items, self.player)
+
+        for key in ("Bowser in the Dark World Key", "Bowser in the Fire Sea Key"):
+            add_rule(self.multiworld.get_location(key, self.player), can_fight)
+        for mode in enabled_sparkly_modes(self.options):
+            add_rule(self.multiworld.get_location(sparkly_location_name(mode, GRAND_STAR), self.player), can_fight)
+        goal = self.multiworld.completion_condition[self.player]
+        self.multiworld.completion_condition[self.player] = lambda state: goal(state) and can_fight(state)
+
     def create_item(self, name: str) -> Item:
         data = item_data_table[name]
-        item = SM64Item(name, data.classification, data.code, self.player)
+        required = name in self.bowser_items or name in self.sparkly_items or name in self.sanity_items
+        classification = ItemClassification.progression if required else data.classification
+        item = SM64Item(name, classification, data.code, self.player)
 
         return item
 
     def create_items(self):
-        # 1Up Mushrooms
-        self.multiworld.itempool += [self.create_item("1Up Mushroom") for i in range(0,self.filler_count)]
+        # 1Up Mushrooms, some of them replaced by traps
+        sparkly_modes = enabled_sparkly_modes(self.options)
+        filler = self.filler_count + len(sparkly_modes) * (LOCATIONS_PER_MODE - 1)
+        traps = pick_traps(self.options, self.random, filler)
+        self.multiworld.itempool += [self.create_item(name) for name in traps]
+        self.multiworld.itempool += [self.create_item("1Up Mushroom") for i in range(0, filler - len(traps))]
         # Power Stars
         star_range = self.number_of_stars
         # Vanilla 100 Coin stars have to removed from the pool if other max star increasing options are active.
@@ -175,11 +240,8 @@ class SM64World(World):
         self.multiworld.itempool += [self.create_item(action)
                                      for action, itemdata in action_item_data_table.items()
                                      if self.move_rando_bitvec & (1 << itemdata.code - double_jump_bitvec_offset)]
-        # Sparkly Stars: an unlock item per mode, and 1Up Mushrooms for the rest of the new locations
-        sparkly_modes = enabled_sparkly_modes(self.options)
+        # Sparkly Stars: an unlock item per mode (the rest of their new locations are filler, counted above)
         self.multiworld.itempool += [self.create_item(SPARKLY_MODES[mode][1]) for mode in sparkly_modes]
-        self.multiworld.itempool += [self.create_item("1Up Mushroom")
-                                     for _ in range(len(sparkly_modes) * (LOCATIONS_PER_MODE - 1))]
         # OMM moves and captures
         self.multiworld.itempool += [self.create_item(move)
                                      for move, itemdata in omm_move_item_data_table.items()
@@ -261,7 +323,14 @@ class SM64World(World):
             "OmmSparklyModes": sparkly_modes_bitmask(self.options),
             "OmmPinkGoldStarsRequired": self.options.pink_gold_stars_for_bowser.value,
             "OmmCrystalStarsRequired": self.options.crystal_stars_for_bowser.value,
-            "OmmToadCaptureAllowed": 0 if self.options.disable_toad_capture else 1,
+            "OmmToadCaptureAllowed": 1,
+            "OmmCaptureSanity": 1 if self.options.capture_sanity else 0,
+            "OmmBlocksanity": 1 if self.options.blocksanity else 0,
+            "OmmPermanentCoins": self.options.permanent_coins.value,
+            "OmmCoinChecks": [output.location_id for output in self.coin_outputs],
+            "OmmTrapsEnabled": enabled_mask(self.options),
+            "OmmHueMode": self.options.hue_shift.value,
+            "OmmHueSeed": self.random.randrange(1, 1 << 30),
             "DeathLink": self.options.death_link.value,
             "CompletionType": self.options.completion_type.value,
             **self.star_costs

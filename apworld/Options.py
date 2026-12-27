@@ -161,7 +161,8 @@ class MoveRandomizerActions(OptionSet):
 
 class EnableOmmMoveRandomizer(Toggle):
     """Mario is unable to use Odyssey Mario's Moveset moves (spin jump, roll, Cappy...) until a corresponding item is
-    picked up. These items are never required to reach any location. The moves to randomize can be specified in the YAML."""
+    picked up. Only "Cappy Throw" is ever needed by the logic: OMM's Bowser fights are fought by capturing a flaming
+    Bob-omb, which starts with a Cappy throw. The moves to randomize can be specified in the YAML."""
     display_name = "Enable OMM Move Randomizer"
 
 class OmmMoveRandomizerActions(OptionSet):
@@ -173,9 +174,12 @@ class OmmMoveRandomizerActions(OptionSet):
 class SparklyStars(Choice):
     """OMM's Sparkly Stars: post-game challenge stars that are checks, 30 per mode (29 challenge stars and the Grand Star
     of the fourth Bowser fight).
+    WARNING: it is HEAVILY RECOMMENDED not to enable Sparkly Stars together with movement randomization (Move
+    Randomizer, OMM Move Randomizer or Capture Randomizer). As a temporary measure, the logic requires every randomized
+    move and capture before any Sparkly Star, so they all come very late.
     Pink-Gold is the normal mode and Crystal is the hard one. Each mode is unlocked by an item ("Pink-Gold Stars",
     "Crystal Stars"), which makes its blocks appear in Castle Grounds. Since the challenges can need any move, they
-    need all the randomized vanilla moves. The Pink-Gold Bowser and Crystal Bowser goals need their mode to be enabled. The \"All Bowsers\" goal (the three regular Bowsers
+    need all the randomized moves and captures. The Pink-Gold Bowser and Crystal Bowser goals need their mode to be enabled. The \"All Bowsers\" goal (the three regular Bowsers
 and both Grand Stars) needs both."""
     display_name = "Sparkly Stars"
     option_off = 0
@@ -199,15 +203,128 @@ class CrystalStarsForBowser(Range):
     range_end = 29
     default = 29
 
-class DisableToadCapture(DefaultOnToggle):
-    """A captured Toad can walk through star doors, skipping their star requirement, which breaks logic.
-    When enabled, the Toad capture is disabled and no item is created for it. Disable this option to treat Toad like any other capture."""
-    display_name = "Disable Toad Capture"
+class Blocksanity(Toggle):
+    """Every breakable !-block is a check: coin, cap, Koopa shell, star and 1-Up blocks.
+    Turning it on also turns on "Randomize 1Up !-Blocks"."""
+    display_name = "Blocksanity"
+
+class PermanentCoins(Toggle):
+    """Coins stay collected: the course counter carries over between visits, deaths included, so the 100 coin star
+    can be earned over several visits. Coins you already have stay as see-through ghost coins that still heal."""
+    display_name = "Permanent Coins"
+
+class Coinsanity(Range):
+    """Percentage of the individual coins of each course that are checks (they sparkle). Turns on Permanent Coins.
+    At 100 this adds about 2000 checks, filled mostly with 1Up Mushrooms."""
+    display_name = "Coinsanity"
+    range_start = 0
+    range_end = 100
+    default = 0
+
+class CoinCheckTypes(OptionSet):
+    """Which coins Coinsanity can choose. "Enemy Coins" are the coins enemies give, whatever their color; the other
+    three are coins of the level itself."""
+    display_name = "Coinsanity Coin Types"
+    valid_keys = ["Yellow Coins", "Red Coins", "Blue Coins", "Enemy Coins"]
+    default = valid_keys
+
+class HueShift(Choice):
+    """Shifts the colors of each level, Mario and enemies included (the HUD and the menus keep theirs).
+
+    Off - Normal colors.
+
+    Per Level - Each level gets its own colors, the same every time you visit.
+
+    Random Each Entry - New colors every time you enter a level."""
+    display_name = "Hue Shift"
+    option_off = 0
+    option_per_level = 1
+    option_random_each_entry = 2
+    default = 0
+
+class TrapPercentage(Range):
+    """Percentage of the 1Up Mushrooms (the filler items) replaced by traps. 0 turns traps off.
+    With Coinsanity there are a lot of 1Ups: at 100% coins, 5 is already about 100 traps."""
+    display_name = "Trap Percentage"
+    range_start = 0
+    range_end = 100
+    default = 5
+
+class EnabledTraps(OptionSet):
+    """The traps that can happen to you: delete the ones you do not want. None of the others are placed, and the
+    game ignores one even if it is sent to you.
+
+    Rainbow changes colors constantly: remove it if you have epilepsy or sensitive eyes."""
+    display_name = "Enabled Traps"
+    valid_keys = ["Black and White", "Darkness", "Upside-Down", "Horizontal Flip", "Rainbow", "1-Health", "Lose Cappy", "Runaway Coins"]
+    default = valid_keys
+
+class BlackAndWhiteTrapWeight(Range):
+    """How often this trap comes up, compared to the others (0: never). The screen loses its colors for 30 seconds."""
+    display_name = "Black and White Trap Weight"
+    range_start = 0
+    range_end = 100
+    default = 50
+
+class DarknessTrapWeight(Range):
+    """How often this trap comes up, compared to the others (0: never). The level and the sky turn black for 30 seconds; only objects show."""
+    display_name = "Darkness Trap Weight"
+    range_start = 0
+    range_end = 100
+    default = 50
+
+class UpsideDownTrapWeight(Range):
+    """How often this trap comes up, compared to the others (0: never). The picture is turned 180 degrees for 30 seconds, and the controls with it."""
+    display_name = "Upside-Down Trap Weight"
+    range_start = 0
+    range_end = 100
+    default = 50
+
+class HorizontalFlipTrapWeight(Range):
+    """How often this trap comes up, compared to the others (0: never). The picture is mirrored for 30 seconds, and the controls with it."""
+    display_name = "Horizontal Flip Trap Weight"
+    range_start = 0
+    range_end = 100
+    default = 50
+
+class RainbowTrapWeight(Range):
+    """How often this trap comes up, compared to the others (0: never). The colors cycle for 30 seconds."""
+    display_name = "Rainbow Trap Weight"
+    range_start = 0
+    range_end = 100
+    default = 50
+
+class OneHealthTrapWeight(Range):
+    """How often this trap comes up, compared to the others (0: never). You are left with one point of health."""
+    display_name = "1-Health Trap Weight"
+    range_start = 0
+    range_end = 100
+    default = 50
+
+class LoseCappyTrapWeight(Range):
+    """How often this trap comes up, compared to the others (0: never). No Cappy, and no captures, for 15 seconds."""
+    display_name = "Lose Cappy Trap Weight"
+    range_start = 0
+    range_end = 100
+    default = 50
+
+class RunawayCoinsTrapWeight(Range):
+    """How often this trap comes up, compared to the others (0: never). Coins run away from you for 15 seconds."""
+    display_name = "Runaway Coins Trap Weight"
+    range_start = 0
+    range_end = 100
+    default = 50
+
+class CaptureSanity(Toggle):
+    """The first time you capture each enemy type is a check: 40 new locations (Yoshi has none).
+    As a temporary measure, captures that cannot simply be walked to require every randomized vanilla move."""
+    display_name = "Capture-sanity"
 
 class EnableCaptureRandomizer(Toggle):
     """Mario is unable to capture an enemy type until the corresponding item is picked up.
-    These items are never required to reach any location. They take the place of 1Up Mushrooms first (OMM has no
-    lives); if there aren't enough of those, the total number of Power Stars is reduced to make room."""
+    Only "Capture Bob-omb" is ever needed by the logic (every Bowser fight is fought by capturing a flaming Bob-omb;
+    Cappy Throw is needed to capture anything). They take the place of 1Up Mushrooms first (OMM has no lives);
+    if there aren't enough of those, the total number of Power Stars is reduced to make room."""
     display_name = "Enable Capture Randomizer"
 
 class CaptureRandomizerCaptures(OptionSet):
@@ -236,10 +353,27 @@ sm64_options_groups = [
         OmmMoveRandomizerActions,
         EnableCaptureRandomizer,
         CaptureRandomizerCaptures,
-        DisableToadCapture,
+        CaptureSanity,
+        HueShift,
+        Blocksanity,
+        PermanentCoins,
+        Coinsanity,
+        CoinCheckTypes,
         SparklyStars,
         PinkGoldStarsForBowser,
         CrystalStarsForBowser,
+    ]),
+    OptionGroup("Trap Options", [
+        TrapPercentage,
+        EnabledTraps,
+        BlackAndWhiteTrapWeight,
+        DarknessTrapWeight,
+        UpsideDownTrapWeight,
+        HorizontalFlipTrapWeight,
+        RainbowTrapWeight,
+        OneHealthTrapWeight,
+        LoseCappyTrapWeight,
+        RunawayCoinsTrapWeight,
     ]),
     OptionGroup("Star Options", [
         AmountOfStars,
@@ -265,7 +399,22 @@ class SM64Options(PerGameCommonOptions):
     omm_move_rando_actions: OmmMoveRandomizerActions
     enable_capture_rando: EnableCaptureRandomizer
     capture_rando_captures: CaptureRandomizerCaptures
-    disable_toad_capture: DisableToadCapture
+    capture_sanity: CaptureSanity
+    hue_shift: HueShift
+    blocksanity: Blocksanity
+    permanent_coins: PermanentCoins
+    coinsanity: Coinsanity
+    coin_check_types: CoinCheckTypes
+    trap_percentage: TrapPercentage
+    enabled_traps: EnabledTraps
+    black_and_white_trap_weight: BlackAndWhiteTrapWeight
+    darkness_trap_weight: DarknessTrapWeight
+    upside_down_trap_weight: UpsideDownTrapWeight
+    horizontal_flip_trap_weight: HorizontalFlipTrapWeight
+    rainbow_trap_weight: RainbowTrapWeight
+    one_health_trap_weight: OneHealthTrapWeight
+    lose_cappy_trap_weight: LoseCappyTrapWeight
+    runaway_coins_trap_weight: RunawayCoinsTrapWeight
     sparkly_stars: SparklyStars
     pink_gold_stars_for_bowser: PinkGoldStarsForBowser
     crystal_stars_for_bowser: CrystalStarsForBowser

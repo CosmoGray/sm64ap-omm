@@ -66,16 +66,17 @@ def create_sparkly_locations(multiworld, options, player):
             region.locations.append(SM64Location(player, name, sparkly_location_table[name], region))
 
 
-def set_sparkly_rules(multiworld, options, player):
-    from ..generic.Rules import set_rule
+def set_sparkly_rules(multiworld, options, player, omm_items):
+    from ..generic.Rules import add_rule, set_rule
     from .Items import action_item_data_table
     modes = enabled_sparkly_modes(options)
 
-    # The challenges can need any move, so they ask for all the randomized ones: this keeps them from
-    # being placed in a way that would lock a move behind a challenge that needs that move.
-    needed_moves = []
+    # Temporary fix: which moves and captures each challenge needs is not mapped yet, so every Sparkly Star asks for
+    # all the randomized ones (vanilla moves, OMM moves and captures, the last two given in omm_items). This keeps
+    # them from being placed behind a challenge that needs them. A player who beats one without them breaks logic.
+    needed_moves = list(omm_items)
     if options.enable_move_rando:
-        needed_moves = [move for move in options.move_rando_actions.value if move in action_item_data_table]
+        needed_moves += [move for move in options.move_rando_actions.value if move in action_item_data_table]
 
     for mode in modes:
         unlock_item = SPARKLY_MODES[mode][1]
@@ -86,6 +87,9 @@ def set_sparkly_rules(multiworld, options, player):
 
         for name in stars:
             set_rule(multiworld.get_location(name, player), can_play)
+        if mode == "Pink-Gold":  # this one can only be reached with the cannon
+            add_rule(multiworld.get_location(sparkly_location_name(mode, "WDW"), player),
+                     lambda state: state.has("Cannon Unlock WDW", player))
 
         # The fight opens with the configured number of stars, and the Grand Star comes from that fight
         required = (options.pink_gold_stars_for_bowser if mode == "Pink-Gold" else options.crystal_stars_for_bowser).value

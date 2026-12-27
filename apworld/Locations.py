@@ -272,3 +272,9 @@ location_table = {**locBoB_table,**locWhomp_table,**locJRB_table,**locCCM_table,
 
 from .Sparkly import sparkly_location_table  # noqa: E402
 location_table.update(sparkly_location_table)
+from .Captures import capture_location_table  # noqa: E402
+location_table.update(capture_location_table)
+from .Blocks import block_location_table  # noqa: E402
+location_table.update(block_location_table)
+from .Coins import coin_location_table  # noqa: E402
+location_table.update(coin_location_table)

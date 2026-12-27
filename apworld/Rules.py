@@ -8,6 +8,7 @@ from .Regions import connect_regions, SM64Levels, sm64_level_to_paintings, sm64_
 sm64_level_to_secrets, sm64_secrets_to_level, sm64_entrances_to_level, sm64_level_to_entrances,\
 valid_move_randomizer_start_courses
 from .Items import action_item_data_table
+from .Blocks import BLOCKS
 
 def shuffle_dict_keys(multiworld: MultiWorld, dictionary: dict) -> dict:
     keys = list(dictionary.keys())
@@ -230,6 +231,10 @@ def set_rules(multiworld: MultiWorld, options: SM64Options, player: int, area_co
 
     if star_costs["MIPS1Cost"] > star_costs["MIPS2Cost"]:
         (star_costs["MIPS2Cost"], star_costs["MIPS1Cost"]) = (star_costs["MIPS1Cost"], star_costs["MIPS2Cost"])
+    if options.blocksanity:
+        for name, _region, rule in BLOCKS:
+            if rule:
+                rf.assign_rule(name, rule)
     rf.assign_rule("MIPS 1", "DV | MOVELESS")
     rf.assign_rule("MIPS 2", "DV | MOVELESS")
     add_rule(multiworld.get_location("MIPS 1", player), lambda state: state.can_reach("Basement", 'Region', player) and state.has("Power Star", player, star_costs["MIPS1Cost"]))

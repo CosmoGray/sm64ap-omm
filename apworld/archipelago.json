@@ -1,7 +1,7 @@
 {
   "game": "Super Mario 64 OMM",
   "authors": ["N00byKing", "JokerFactor"],
-  "world_version": "0.1.0",
+  "world_version": "0.2.0",
   "version": 7,
   "compatible_version": 7
 }

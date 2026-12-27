@@ -2,6 +2,8 @@ from typing import NamedTuple
 
 from BaseClasses import Item, ItemClassification
 
+from .Traps import TRAPS
+
 sm64ex_base_id: int = 3626000
 
 class SM64Item(Item):
@@ -51,7 +53,8 @@ cannon_item_data_table: dict[str, SM64ItemData] = {
 
 # --- Odyssey Mario's Moveset ---
 # These IDs must match the game build (SM64AP_OMM_MOVE_OFFSET / SM64AP_OMM_CAPTURE_OFFSET in sm64ap.h).
-# They are never required by logic: the game can be beaten without any of them.
+# They are not required by logic, except "Cappy Throw" and "Capture Bob-omb" when they are randomized (every Bowser
+# fight of OMM needs them), and all the randomized ones for the Sparkly Stars.
 
 omm_move_item_data_table: dict[str, SM64ItemData] = {
     "Spin Jump": SM64ItemData(sm64ex_base_id + 400, ItemClassification.useful),
@@ -88,6 +91,12 @@ sparkly_item_data_table: dict[str, SM64ItemData] = {
     "Crystal Stars": SM64ItemData(sm64ex_base_id + 451),
 }
 
+# Traps: IDs in the order of the game's trap numbers (see Traps.py)
+trap_item_data_table: dict[str, SM64ItemData] = {
+    name: SM64ItemData(sm64ex_base_id + 700 + number, ItemClassification.trap)
+    for number, (name, _option) in enumerate(TRAPS)
+}
+
 item_data_table = {
     **generic_item_data_table,
     **action_item_data_table,
@@ -95,6 +104,7 @@ item_data_table = {
     **omm_move_item_data_table,
     **omm_capture_item_data_table,
     **sparkly_item_data_table,
+    **trap_item_data_table,
 }
 
 item_table = {name: data.code for name, data in item_data_table.items() if data.code is not None}
