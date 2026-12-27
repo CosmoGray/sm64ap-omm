@@ -11,7 +11,11 @@ Full credits for Odyssey Mario's Moveset can be found in [its repo](https://gith
 # New YAML Options
 These are the yaml options that are new to sm64ap-omm, there are more not listed that are derived from N00byKing's sm64ex AP. All descriptions are what happens when true unless specified.
 
-*As this is a mod of SM64 and has all of the normal SM64 levels, none of these moves are in logic as required for any star.*
+*OMM moves and captures are only required by logic for the Bowser fights (Cappy Throw and Capture Bob-omb), Sparkly Stars, and capture-sanity.*
+
+**Heavily recommended: do not enable Sparkly Stars together with any movement or capture randomization.**
+
+## Moves and captures
 
 enable-omm-move-rando - Randomizes the following moves into logic:
 - Cappy Throw
@@ -22,15 +26,56 @@ enable-omm-move-rando - Randomizes the following moves into logic:
 - Spin Jump
 - Water Dash
 
-enable-capture-rando - Randomizes all captures into logic. Once again, none required for any star.
+omm_move_rando_actions - A list of which of those moves get randomized. All of them by default.
 
-disable-toad-capture - Disables the Toad capture, which allows you to bypass star or key door requirements.
+enable_capture_rando - Randomizes all captures into logic.
 
-sparkly-stars - Options: 'off', 'pink_gold', 'pink_gold_and_crystal'. Enables post-game challenge stars, 30 extra checks per mode. 60 total if pink_gold_and_crystal is enabled.
+capture_rando_captures - A list of which captures get randomized. All of them by default.
 
-pink_gold_stars_for_bowser - Normally 29, you can set this to not require collecting every Pink Gold Star before the Pink Gold Bowser Fight. Minimum is 1.
+capture_sanity - The first time you capture each enemy type is a check. 40 extra checks.
 
-crystal_stars_for_bowser - Normally 29, you can set this to not require collecting every Crystal Star before the Pink Gold Bowser Fight. Minimum is 1.
+## Extra checks
+
+blocksanity - Every breakable ! block is a check. Also turns on exclamation_boxes.
+
+permanent_coins - Coins stay collected between visits and deaths, so the 100 coin star can be earned over several visits.
+
+coinsanity - 0 to 100. That percentage of individual coins are checks, and they sparkle. About 2000 checks at 100. Also turns on permanent_coins.
+
+coin_check_types - Which coins coinsanity can pick: Yellow Coins, Red Coins, Blue Coins, Enemy Coins.
+
+## 
+
+sparkly_stars - Options: 'off', 'pink_gold', 'pink_gold_and_crystal'. Enables post-game challenge stars, 30 extra checks per mode. 60 total if pink_gold_and_crystal is enabled. Each mode is unlocked by its own item, and Crystal does not require Pink-Gold.
+
+pink_gold_stars_for_bowser - Normally 29, you can set this to not require collecting every Pink-Gold Star before the Pink-Gold Bowser Fight. Minimum is 1.
+
+crystal_stars_for_bowser - Normally 29, you can set this to not require collecting every Crystal Star before the Crystal Bowser Fight. Minimum is 1.
+
+completion_type - New goals: 'pink_gold_bowser', 'crystal_bowser', and 'all_bowsers' (all five). The last two need both Sparkly Stars modes.
+
+## Visuals
+
+hue_shift - Options: 'off', 'per_level', 'random_each_entry'. Changes the colors of each level.
+
+## Traps
+
+**Photosensitivity warning: the Rainbow trap changes colors constantly. Remove it from enabled_traps if you have epilepsy or sensitive eyes.**
+
+trap_percentage - 0 to 100, default 5. The percentage of 1-Ups replaced by traps. A seed with no extra checks has no spare 1-Ups, so it gets no traps.
+
+enabled_traps - A list of which traps can happen:
+
+- Black and White (30 seconds)
+- Darkness (30 seconds)
+- Upside-Down, controls included (30 seconds)
+- Horizontal Flip, controls included (30 seconds)
+- Rainbow (30 seconds)
+- 1-Health
+- Lose Cappy (15 seconds)
+- Runaway Coins (15 seconds)
+
+Each trap also has its own weight option (for example darkness_trap_weight), 0 to 100, default 50, which sets how often it comes up.
 
 # How to play
 This can be found in the Readme of the release as well.
