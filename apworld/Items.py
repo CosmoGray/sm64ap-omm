@@ -2,6 +2,7 @@ from typing import NamedTuple
 
 from BaseClasses import Item, ItemClassification
 
+from .Fillers import BONUS_FILLERS, CHECK_RADAR_ITEM
 from .Traps import TRAPS
 
 sm64ex_base_id: int = 3626000
@@ -97,6 +98,13 @@ trap_item_data_table: dict[str, SM64ItemData] = {
     for number, (name, _option) in enumerate(TRAPS)
 }
 
+# Bonus fillers and the check radar (see Fillers.py)
+bonus_item_data_table: dict[str, SM64ItemData] = {
+    **{name: SM64ItemData(sm64ex_base_id + 720 + number, ItemClassification.filler)
+       for number, name in enumerate(BONUS_FILLERS)},
+    CHECK_RADAR_ITEM: SM64ItemData(sm64ex_base_id + 724, ItemClassification.useful),
+}
+
 item_data_table = {
     **generic_item_data_table,
     **action_item_data_table,
@@ -105,6 +113,7 @@ item_data_table = {
     **omm_capture_item_data_table,
     **sparkly_item_data_table,
     **trap_item_data_table,
+    **bonus_item_data_table,
 }
 
 item_table = {name: data.code for name, data in item_data_table.items() if data.code is not None}

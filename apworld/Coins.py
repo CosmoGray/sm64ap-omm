@@ -55,6 +55,22 @@ AREAS: dict[str, tuple[str, bool]] = {
 }
 
 
+# Coins only OMM has: what has to be captured for them. A Horizontal Grindel has no capture item, only the throw
+CAPTURE_SOURCES: dict[str, tuple[str, ...]] = {
+    "wf_thwomps": ("Cappy Throw", "Capture Thwomp"),
+    "ttc_thwomps": ("Cappy Throw", "Capture Thwomp"),
+    "ssl_grindels": ("Cappy Throw", "Capture Grindel"),
+    "ssl_horizontal_grindels": ("Cappy Throw",),
+}
+
+
+def coin_capture_items(outputs, randomized) -> list:
+    """The randomized moves and captures that the coins of this seed ask for."""
+    needed = {item for output in outputs for method in output.source_methods
+              for item in CAPTURE_SOURCES.get(method, ())}
+    return [name for name in randomized if name in needed]
+
+
 def area_requirement(area: str) -> tuple[str, bool]:
     if area in AREAS:
         return AREAS[area]
@@ -150,7 +166,7 @@ def create_coin_locations(multiworld, outputs, player):
         region.locations.append(SM64Location(player, output.location_name, output.location_id, region))
 
 
-def set_coin_rules(multiworld, options, player, outputs):
+def set_coin_rules(multiworld, options, player, outputs, capture_items=()):
     if not outputs:
         return
     from ..generic.Rules import set_rule
@@ -202,7 +218,9 @@ def set_coin_rules(multiworld, options, player, outputs):
             # a rule made of tricks alone would never be true: use the cautious one instead
             words = [part.strip("() ") for part in expression.split("|")]
             tricks_only = all(part.startswith("logic_") for part in words if part)
-        if expression is None or tricks_only:
+        if method in CAPTURE_SOURCES:
+            rule = has_all([item for item in CAPTURE_SOURCES[method] if item in capture_items])
+        elif expression is None or tricks_only:
             rule = has_all(sorted(randomized) + cannon + list(CAP_TOKENS.values()))
         elif not expression:
             rule = yes

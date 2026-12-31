@@ -7,7 +7,7 @@ class EnableCoinStars(Choice):
     """
     Determine logic for 100 Coin Stars.
 
-    Off - Removed from pool. You can still collect them, but they don't do anything.
+    Off - Removed from pool, and they do not appear in the game.
     Optimal for ignoring 100 Coin Stars entirely. Removes 15 locations from the pool.
 
     On - Kept in pool, potentially randomized.
@@ -208,6 +208,11 @@ class Blocksanity(Toggle):
     Turning it on also turns on "Randomize 1Up !-Blocks"."""
     display_name = "Blocksanity"
 
+class SignSanity(Toggle):
+    """The first time you read each sign is a check: 91 new locations (wooden signposts and the signs on the
+    castle walls)."""
+    display_name = "Sign-sanity"
+
 class PermanentCoins(Toggle):
     """Coins stay collected: the course counter carries over between visits, deaths included, so the 100 coin star
     can be earned over several visits. Coins you already have stay as see-through ghost coins that still heal."""
@@ -315,6 +320,31 @@ class RunawayCoinsTrapWeight(Range):
     range_end = 100
     default = 50
 
+class HealthRefillPercentage(Range):
+    """Percentage of the 1Up Mushrooms (the filler items) replaced by a full health refill. Traps are taken out
+    first. 0 turns them off."""
+    display_name = "Health Refill Percentage"
+    range_start = 0
+    range_end = 100
+    default = 25
+
+class CheckRadar(Choice):
+    """A radar for the checks of the level you are in. It only works in a level once you have collected all of its
+    stars: it is for finding what is left. In the game, Options > Odyssey Mario's Moveset > Extras >
+    Check Radar picks how it shows them: the radar in the bottom left, a beam from Mario to the nearest one, or
+    beams to all of them.
+
+    Off - There is no check radar.
+
+    Always - You have it from the start.
+
+    Item - It is an item ("Check Radar") that has to be found first."""
+    display_name = "Check Radar"
+    option_off = 0
+    option_always = 1
+    option_item = 2
+    default = 1
+
 class CaptureSanity(Toggle):
     """The first time you capture each enemy type is a check: 40 new locations (Yoshi has none).
     As a temporary measure, captures that cannot simply be walked to require every randomized vanilla move."""
@@ -328,10 +358,11 @@ class EnableCaptureRandomizer(Toggle):
     display_name = "Enable Capture Randomizer"
 
 class CaptureRandomizerCaptures(OptionSet):
-    """Which enemy types to randomize when the Capture Randomizer is enabled"""
+    """Which enemy types to randomize when the Capture Randomizer is enabled. Yoshi is never randomized (a YAML that
+    lists it still works)."""
     display_name = "Randomized Captures"
     valid_keys = list(OMM_CAPTURE_BITS)
-    default = valid_keys
+    default = [capture for capture in OMM_CAPTURE_BITS if capture != "Yoshi"]
 
 sm64_options_groups = [
     OptionGroup("Logic Options", [
@@ -356,12 +387,17 @@ sm64_options_groups = [
         CaptureSanity,
         HueShift,
         Blocksanity,
+        SignSanity,
         PermanentCoins,
         Coinsanity,
         CoinCheckTypes,
         SparklyStars,
         PinkGoldStarsForBowser,
         CrystalStarsForBowser,
+    ]),
+    OptionGroup("Bonus Item Options", [
+        HealthRefillPercentage,
+        CheckRadar,
     ]),
     OptionGroup("Trap Options", [
         TrapPercentage,
@@ -402,11 +438,14 @@ class SM64Options(PerGameCommonOptions):
     capture_sanity: CaptureSanity
     hue_shift: HueShift
     blocksanity: Blocksanity
+    sign_sanity: SignSanity
     permanent_coins: PermanentCoins
     coinsanity: Coinsanity
     coin_check_types: CoinCheckTypes
     trap_percentage: TrapPercentage
     enabled_traps: EnabledTraps
+    health_refill_percentage: HealthRefillPercentage
+    check_radar: CheckRadar
     black_and_white_trap_weight: BlackAndWhiteTrapWeight
     darkness_trap_weight: DarknessTrapWeight
     upside_down_trap_weight: UpsideDownTrapWeight

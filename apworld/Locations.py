@@ -276,5 +276,7 @@ from .Captures import capture_location_table  # noqa: E402
 location_table.update(capture_location_table)
 from .Blocks import block_location_table  # noqa: E402
 location_table.update(block_location_table)
+from .Signs import sign_location_table  # noqa: E402
+location_table.update(sign_location_table)
 from .Coins import coin_location_table  # noqa: E402
 location_table.update(coin_location_table)

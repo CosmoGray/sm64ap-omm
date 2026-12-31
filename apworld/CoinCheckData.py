@@ -26,6 +26,7 @@ SOURCE_LAYOUTS = {
         ('blue_coin_block', 'Blue Coin Block', 'blue', 4),
         ('top_floating_isle_ring', 'Coin ring on the floating isle', 'yellow', 8),
         ('top_floating_arrow', 'Coin arrow above the fortress', 'yellow', 8),
+        ('wf_thwomps', 'Two Thwomps', 'yellow', 10),  # OMM
     ),
     'Jolly Roger Bay': (
         ('start_three_coin_block', '3-Coin Block near the start', 'yellow', 3),
@@ -130,6 +131,8 @@ SOURCE_LAYOUTS = {
         ('ssl_pyramid_top_vertical_coin_line', 'Vertical coin line at the top of the pyramid', 'yellow', 5),
         ('ssl_upper_pyramid_single_coins', 'Moving-step and Pyramid Puzzle secret coins', 'yellow', 13),
         ('ssl_blue_coin_block', 'Blue Coin Block', 'blue', 3),
+        ('ssl_grindels', 'Grindel', 'yellow', 5),  # OMM
+        ('ssl_horizontal_grindels', 'Two Horizontal Grindels', 'yellow', 10),  # OMM
     ),
     'Dire, Dire Docks': (
         ('ddd_start_wall_coin_line', 'Sloped underwater coin line near the start', 'yellow', 5),
@@ -249,6 +252,7 @@ SOURCE_LAYOUTS = {
         ('ttc_beneath_thwomp_block', '10-Coin Block beneath the Thwomp', 'yellow', 10),
         ('ttc_four_moving_bars_block', 'Above Four Moving Bars 10-Coin Block', 'yellow', 10),
         ('ttc_top_clock_hand_block', 'Top Clock Hand 10-Coin Block', 'yellow', 10),
+        ('ttc_thwomps', 'Thwomp', 'yellow', 5),  # OMM
     ),
     'Rainbow Ride': (
         ('rr_first_platform_ring', 'Coin ring at the first carpet platform', 'yellow', 8),

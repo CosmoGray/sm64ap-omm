@@ -154,6 +154,11 @@ COIN_SOURCE_METHOD_REGION_NAMES: Mapping[str, str] = {
     "amazing_emergency_exit_swoop_2": "Hazy Maze Cave - Pit Islands Elevator Room",
     "toxic_maze_star_coin_line": "Hazy Maze Cave - Pit Islands",
 
+    "wf_thwomps": "Whomp's Fortress - Top",
+    "ttc_thwomps": "Tick Tock Clock - Top Past Spinners",
+    "ssl_grindels": "Shifting Sand Land - Upper Pyramid",
+    "ssl_horizontal_grindels": "Shifting Sand Land - Upper Pyramid",
+
     "penguin_slide_yellow_coins": "Cool, Cool Mountain - Secret Slide",
     "penguin_slide_coin_lines": "Cool, Cool Mountain - Secret Slide",
     "slide_blue_coin": "Cool, Cool Mountain - Secret Slide",
@@ -1151,6 +1156,7 @@ _ENEMY_TYPES = (
     ("bob_omb", "Bob-omb", 1), ("goomba", "Goomba", 1), ("koopa", "Koopa Troopa", 1),
     ("mr_i", "Mr. I", 1), ("swoop", "Swoop", 1), ("bully", "Bully", 1),
     ("boo", "Boo", 1), ("pokey", "Pokey", 1), ("whomp", "Whomp", 5),
+    ("thwomps", "Thwomp", 5), ("grindels", "Grindel", 5),
 )
 _LEVEL_SOURCE_PREFIXES = {
     "lll", "ssl", "sl", "ttm", "ttc", "rr", "cotmc", "bitdw", "bitfs", "bits",
@@ -1199,6 +1205,10 @@ _ENEMY_DESCRIPTOR_OVERRIDES = {
     "amazing_emergency_exit_swoop_2": "A-Maze-Ing Emergency Exit Swoop 2",
     "upper_red_coin_swoops": "Checkerboard Platform Ride Swoop",
     "bits_chuckya_goomba": "Top Goomba 1",
+    "wf_thwomps": "Thwomp",
+    "ttc_thwomps": "Thwomp",
+    "ssl_grindels": "Grindel",
+    "ssl_horizontal_grindels": "Horizontal Grindel",
 }
 _GIANT_GOOMBA_DESCRIPTORS = {
     "huge_start_giant_goombas": "Huge Starting Area Goomba",

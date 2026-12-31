@@ -8,8 +8,10 @@ from Options import OptionError
 from .Sparkly import (SPARKLY_MODES, LOCATIONS_PER_MODE, GRAND_STAR, enabled_sparkly_modes, sparkly_modes_bitmask,
                       sparkly_location_name, create_sparkly_locations, set_sparkly_rules)
 from .Blocks import block_location_table, create_block_locations
+from .Signs import sign_location_table, create_sign_locations, set_sign_rules
 from .Captures import capture_location_table, create_capture_locations, set_capture_rules
-from .Coins import select_coins, create_coin_locations, set_coin_rules
+from .Coins import select_coins, create_coin_locations, set_coin_rules, coin_capture_items
+from .Fillers import BONUS_FILLERS, CHECK_RADAR_ITEM, pick_bonus_fillers
 from .Traps import TRAPS, pick_traps, enabled_mask
 from .Locations import location_table, SM64Location
 from .Options import sm64_options_groups, SM64Options
@@ -50,6 +52,7 @@ class SM64World(World):
         "OMM Moves": set(omm_move_item_data_table),
         "Captures": set(omm_capture_item_data_table),
         "Traps": {name for name, _option in TRAPS},
+        "Bonus Fillers": set(BONUS_FILLERS),
     }
 
     required_client_version = (0, 3, 5)
@@ -117,8 +120,12 @@ class SM64World(World):
                 omm_item_count += 1
         if self.options.enable_capture_rando:
             for capture in self.options.capture_rando_captures.value:
+                if capture == "Yoshi":
+                    continue  # never randomized, only accepted so that older YAMLs still work
                 self.omm_capture_vec |= 1 << OMM_CAPTURE_BITS[capture]
                 omm_item_count += 1
+        if self.options.check_radar == "item":
+            omm_item_count += 1  # takes an item slot like them
         # Temporary fix: the logic doesn't know what each Sparkly Star challenge needs, so with Sparkly Stars every
         # randomized OMM move and capture is progression and required by all of them (see Sparkly.py)
         randomized = [
@@ -136,10 +143,13 @@ class SM64World(World):
             max_stars += len(capture_location_table)  # each new location holds one more item
         if self.options.blocksanity:
             max_stars += len(block_location_table)
+        if self.options.sign_sanity:
+            max_stars += len(sign_location_table)
         # Coinsanity: pick the coins now, each is one more item
         if self.options.coinsanity.value:
             self.options.permanent_coins.value = 1
         self.coin_outputs = select_coins(self)
+        self.coin_items = coin_capture_items(self.coin_outputs, randomized)
         max_stars += len(self.coin_outputs)
         self.number_of_stars = min(self.options.amount_of_stars, max_stars - omm_item_count)
         if self.number_of_stars < 1:
@@ -168,14 +178,16 @@ class SM64World(World):
         create_sparkly_locations(self.multiworld, self.options, self.player)
         create_capture_locations(self.multiworld, self.options, self.player)
         create_block_locations(self.multiworld, self.options, self.player)
+        create_sign_locations(self.multiworld, self.options, self.player)
         create_coin_locations(self.multiworld, self.coin_outputs, self.player)
 
     def set_rules(self):
         self.area_connections = {}
         set_rules(self.multiworld, self.options, self.player, self.area_connections, self.star_costs, self.move_rando_bitvec)
+        set_sign_rules(self.multiworld, self.options, self.player, self.move_rando_bitvec)
         set_sparkly_rules(self.multiworld, self.options, self.player, self.sparkly_items)
         set_capture_rules(self.multiworld, self.options, self.player, self.sanity_items, self.star_costs)
-        set_coin_rules(self.multiworld, self.options, self.player, self.coin_outputs)
+        set_coin_rules(self.multiworld, self.options, self.player, self.coin_outputs, self.coin_items)
         self.set_bowser_rules()
         if self.topology_present:
             # Write area_connections to spoiler log
@@ -204,7 +216,8 @@ class SM64World(World):
 
     def create_item(self, name: str) -> Item:
         data = item_data_table[name]
-        required = name in self.bowser_items or name in self.sparkly_items or name in self.sanity_items
+        required = (name in self.bowser_items or name in self.sparkly_items or name in self.sanity_items
+                    or name in self.coin_items)
         classification = ItemClassification.progression if required else data.classification
         item = SM64Item(name, classification, data.code, self.player)
 
@@ -216,7 +229,12 @@ class SM64World(World):
         filler = self.filler_count + len(sparkly_modes) * (LOCATIONS_PER_MODE - 1)
         traps = pick_traps(self.options, self.random, filler)
         self.multiworld.itempool += [self.create_item(name) for name in traps]
-        self.multiworld.itempool += [self.create_item("1Up Mushroom") for i in range(0, filler - len(traps))]
+        bonus = pick_bonus_fillers(self.options, self.random, filler - len(traps))
+        self.multiworld.itempool += [self.create_item(name) for name in bonus]
+        self.multiworld.itempool += [self.create_item("1Up Mushroom")
+                                     for i in range(0, filler - len(traps) - len(bonus))]
+        if self.options.check_radar == "item":
+            self.multiworld.itempool.append(self.create_item(CHECK_RADAR_ITEM))
         # Power Stars
         star_range = self.number_of_stars
         # Vanilla 100 Coin stars have to removed from the pool if other max star increasing options are active.
@@ -326,9 +344,14 @@ class SM64World(World):
             "OmmToadCaptureAllowed": 1,
             "OmmCaptureSanity": 1 if self.options.capture_sanity else 0,
             "OmmBlocksanity": 1 if self.options.blocksanity else 0,
+            "OmmSignSanity": 1 if self.options.sign_sanity else 0,
+            # What the "checks left" screen lists (128: sent at all; seeds without it show everything)
+            "OmmShuffled": 128 | (1 if self.options.enable_coin_stars else 0)
+                               | (2 if self.options.exclamation_boxes else 0),
             "OmmPermanentCoins": self.options.permanent_coins.value,
             "OmmCoinChecks": [output.location_id for output in self.coin_outputs],
             "OmmTrapsEnabled": enabled_mask(self.options),
+            "OmmCheckRadar": self.options.check_radar.value,
             "OmmHueMode": self.options.hue_shift.value,
             "OmmHueSeed": self.random.randrange(1, 1 << 30),
             "DeathLink": self.options.death_link.value,
