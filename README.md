@@ -40,11 +40,13 @@ blocksanity - Every breakable ! block is a check. Also turns on exclamation_boxe
 
 permanent_coins - Coins stay collected between visits and deaths, so the 100 coin star can be earned over several visits.
 
-coinsanity - 0 to 100. That percentage of individual coins are checks, and they sparkle. About 2000 checks at 100. Also turns on permanent_coins.
+coinsanity - 0 to 100. That percentage of individual coins are checks, and they sparkle. About 2100 checks at 100. Also turns on permanent_coins.
 
 coin_check_types - Which coins coinsanity can pick: Yellow Coins, Red Coins, Blue Coins, Enemy Coins.
 
-## 
+sign_sanity - The first time you read each sign is a check. 91 extra checks.
+
+## Sparkly Stars
 
 sparkly_stars - Options: 'off', 'pink_gold', 'pink_gold_and_crystal'. Enables post-game challenge stars, 30 extra checks per mode. 60 total if pink_gold_and_crystal is enabled. Each mode is unlocked by its own item, and Crystal does not require Pink-Gold.
 
@@ -57,6 +59,12 @@ completion_type - New goals: 'pink_gold_bowser', 'crystal_bowser', and 'all_bows
 ## Visuals
 
 hue_shift - Options: 'off', 'per_level', 'random_each_entry'. Changes the colors of each level.
+
+## Filler items and check radar
+
+health_refill_percentage - 0 to 100, default 25. The percentage of filler 1-Ups replaced by a Health Refill, which fills you up to your current maximum. The 1-Ups you still receive take you up to 6 health.
+
+check_radar - Options: 'off', 'always', 'item'. Default 'always'. Points you toward the checks left in a level once you've collected all of its stars. With 'item', you have to receive the radar first. Choose how it looks in Options, Odyssey Mario's Moveset, Extras.
 
 ## Traps
 
